@@ -110,8 +110,11 @@ Primary actions:
 - Run arena
 - Score responses
 - Save winner as my council
-- Save as new council
 - View run trace
+
+Secondary or overflow action:
+
+- Save winner as new council
 
 The recommended winner should be computed from the selected target, not hardcoded:
 
