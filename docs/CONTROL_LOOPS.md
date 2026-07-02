@@ -1,0 +1,201 @@
+# Control Loops and Council Compare
+
+OpenFusion can evolve from a council builder into a practical inference controller. The clean product split is:
+
+- **Canvas**: build, test, name, duplicate, and save councils.
+- **Compare**: run saved councils or presets side by side on the same task.
+- **Runs**: inspect past chats, comparisons, traces, scores, and failures.
+
+The goal is not to expose an eval platform first. The user-facing loop should stay simple:
+
+```text
+Build councils -> compare responses -> score quality/cost/latency -> save the winner
+```
+
+## Control Model
+
+A single OpenFusion run can be treated as one trajectory through a parameter space.
+
+```text
+task x
+  -> parameters theta
+     {models, graph shape, prompts, temperature, effort, tool policy, budgets}
+  -> council execution
+  -> answer y, trace, cost, latency
+  -> evaluator score J
+```
+
+The optimization target is:
+
+```text
+maximize answer quality
+minimize latency and cost
+subject to reliability and task-fit constraints
+```
+
+In control-system terms:
+
+- **Plant**: the OpenFusion graph execution.
+- **Control input**: council parameters and selected saved graph.
+- **Disturbance**: task difficulty, provider variance, tool noise, and context quality.
+- **Sensor**: evaluator score, human score, trace metadata, failures, cost, and latency.
+- **Controller**: the compare workflow today; later a learned router or optimizer.
+- **Setpoint**: teacher-quality response, target score, or target quality-per-dollar.
+
+## Teacher and Candidate Runs
+
+For a task, one council can be marked as a high-quality reference:
+
+```text
+teacher council -> teacher answer
+candidate councils -> candidate answers
+evaluator -> scores and rationale
+```
+
+The teacher is not the product surface. It is just another candidate with a role:
+
+```text
+Strong Teacher
+Reference quality run
+```
+
+Candidate councils may be saved councils from the canvas or built-in presets:
+
+- Current default
+- Strong Teacher
+- Research Council
+- Cheap Council
+- Fast Answer
+- Coding Review
+
+## Compare Page
+
+The Compare page should behave like an arena, focused entirely on chat outputs and traces.
+
+Top-level inputs:
+
+- task prompt
+- selected saved councils and presets
+- target: Quality, Value, or Speed
+
+Main result area:
+
+- side-by-side response columns
+- one column per council run
+- final answer visible first
+- expandable trace for panels, judge, synthesizer, tool calls, and node outputs
+
+Bottom metric strip per column:
+
+- latency
+- cost
+- LLM score
+- human score
+- tokens
+
+Primary actions:
+
+- Run arena
+- Score responses
+- Save winner
+- Use as default
+- View run trace
+
+## Scoring
+
+The first scoring model should be deliberately small and legible.
+
+```ts
+type EvalScore = {
+  correctness: number;
+  completeness: number;
+  instruction_following: number;
+  clarity: number;
+  teacher_alignment: number;
+  overall: number;
+  rationale: string;
+};
+```
+
+The UI should present this as a single score and a short reason:
+
+```text
+LLM score: 89
+Rationale: Matched the teacher's main risks and added rollout advice, but missed one edge case.
+```
+
+Human scoring should be lightweight:
+
+- mark best answer
+- thumbs up/down
+- optional 1-5 rating
+- optional note
+
+## Data Model
+
+Saved councils are graph snapshots.
+
+```ts
+type SavedCouncil = {
+  id: string;
+  name: string;
+  description?: string;
+  graph: FusionGraph;
+  created_at: string;
+  updated_at: string;
+};
+```
+
+Comparisons group runs over the same task.
+
+```ts
+type Comparison = {
+  id: string;
+  task: string;
+  target: "quality" | "value" | "speed";
+  candidate_council_ids: string[];
+  created_at: string;
+};
+
+type ComparisonRun = {
+  id: string;
+  comparison_id: string;
+  council_id: string;
+  run_id: string;
+};
+
+type RunScore = {
+  id: string;
+  run_id: string;
+  comparison_id?: string;
+  type: "llm" | "human";
+  score: number;
+  label?: string;
+  rationale?: string;
+  created_at: string;
+};
+```
+
+## Product Boundaries
+
+Do first:
+
+- saved councils
+- compare page with side-by-side runs
+- reused run activity trace
+- score and metric strip
+- save winner as default council
+
+Do later:
+
+- task sets
+- benchmark suites
+- Bayesian search or bandits
+- learned task-to-council routing
+- MLflow or Langfuse export
+
+The product should avoid control-theory language in the UI. The implementation may be a control loop, but the user experience should stay:
+
+```text
+Ask once. Compare councils. Save what works.
+```

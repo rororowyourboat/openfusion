@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenFusion Compare Scaffold</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --canvas: #1c1c1b;
+        --chrome: #151515;
+        --surface: #232322;
+        --surface-2: #2a2a29;
+        --line: rgba(255, 255, 255, 0.08);
+        --line-strong: rgba(255, 255, 255, 0.16);
+        --text: #f5f5f3;
+        --muted: rgba(255, 255, 255, 0.56);
+        --faint: rgba(255, 255, 255, 0.34);
+        --accent: #f2d07a;
+        --good: #5ec48f;
+        --bad: #e87272;
+        --blue: #8fb7ff;
+        --font:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        --mono:
+          "SF Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--text);
+        font-family: var(--font);
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        grid-template-rows: 48px minmax(0, 1fr);
+        height: 100vh;
+      }
+
+      .topbar {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(21, 21, 21, 0.96);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 250px;
+      }
+
+      .mark {
+        width: 27px;
+        height: 27px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--line-strong);
+      }
+
+      .mark::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 99px;
+        background: var(--accent);
+        box-shadow:
+          -8px -5px 0 -3px rgba(255, 255, 255, 0.62),
+          -8px 5px 0 -3px rgba(255, 255, 255, 0.62);
+      }
+
+      .brand strong {
+        font-size: 15px;
+        letter-spacing: -0.01em;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--line);
+      }
+
+      .tab {
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 8px;
+        color: var(--muted);
+        background: transparent;
+        font-size: 12.5px;
+        font-weight: 680;
+        cursor: pointer;
+      }
+
+      .tab.active {
+        color: #1c1508;
+        background: var(--accent);
+      }
+
+      .endpoint {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 280px;
+        height: 32px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.035);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .led {
+        width: 7px;
+        height: 7px;
+        border-radius: 99px;
+        background: var(--good);
+        box-shadow: 0 0 8px var(--good);
+      }
+
+      .sidebar {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        background: #111;
+      }
+
+      .side-head {
+        padding: 15px 14px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .side-title {
+        margin: 0 0 12px;
+        font-size: 12px;
+        font-weight: 760;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      .primary {
+        width: 100%;
+        height: 36px;
+        border-radius: 9px;
+        background: var(--accent);
+        color: #1c1508;
+        font-size: 13px;
+        font-weight: 760;
+        cursor: pointer;
+      }
+
+      .search {
+        width: 100%;
+        margin-top: 10px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--text);
+        outline: none;
+      }
+
+      .search::placeholder {
+        color: var(--faint);
+      }
+
+      .side-section {
+        padding: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .side-label {
+        margin-bottom: 9px;
+        font-size: 11px;
+        font-weight: 720;
+        color: var(--faint);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+
+      .council-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .council-item {
+        display: grid;
+        gap: 4px;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        cursor: pointer;
+      }
+
+      .council-item.active {
+        border-color: rgba(242, 208, 122, 0.44);
+        background: rgba(242, 208, 122, 0.08);
+      }
+
+      .council-item strong {
+        font-size: 13px;
+      }
+
+      .council-item span {
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      .content {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        background: radial-gradient(90% 70% at 82% 95%, rgba(242, 208, 122, 0.025), transparent 60%);
+      }
+
+      .compare-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        padding: 18px 20px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .task {
+        display: grid;
+        gap: 8px;
+      }
+
+      .task label,
+      .target-label {
+        font-size: 11px;
+        font-weight: 720;
+        color: var(--faint);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+      }
+
+      .task textarea {
+        width: 100%;
+        height: 64px;
+        resize: none;
+        border-radius: 12px;
+        border: 1px solid var(--line-strong);
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--text);
+        padding: 12px 13px;
+        outline: none;
+        line-height: 1.45;
+      }
+
+      .target {
+        display: grid;
+        align-content: end;
+        gap: 8px;
+      }
+
+      .segments {
+        display: flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .segment {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 680;
+      }
+
+      .segment.active {
+        color: var(--text);
+        background: var(--surface-2);
+      }
+
+      .arena {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(280px, 1fr));
+        gap: 12px;
+        padding: 14px;
+        overflow-x: auto;
+      }
+
+      .run {
+        min-width: 300px;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: rgba(35, 35, 34, 0.78);
+        overflow: hidden;
+      }
+
+      .run.recommended {
+        border-color: rgba(94, 196, 143, 0.44);
+      }
+
+      .run-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 13px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .run-name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .source-dot {
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        border-radius: 99px;
+        border: 1px solid var(--line-strong);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--accent);
+        font-size: 12px;
+        flex: none;
+      }
+
+      .run-name strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13.5px;
+      }
+
+      .pill {
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 720;
+      }
+
+      .pill.good {
+        color: var(--good);
+        background: rgba(94, 196, 143, 0.12);
+      }
+
+      .answer {
+        min-height: 0;
+        overflow: auto;
+        padding: 14px;
+        display: grid;
+        align-content: start;
+        gap: 12px;
+      }
+
+      .bubble {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 13px;
+        line-height: 1.58;
+      }
+
+      .trace {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        overflow: hidden;
+      }
+
+      .trace-title {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        color: var(--faint);
+        font-size: 10.5px;
+        font-weight: 760;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .step {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+      }
+
+      .step:last-child {
+        border-bottom: 0;
+      }
+
+      .check {
+        color: var(--good);
+        font-size: 12px;
+      }
+
+      .step strong {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .step span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--faint);
+        font-family: var(--mono);
+        font-size: 10.5px;
+      }
+
+      .tool {
+        color: var(--blue);
+        font-size: 10.5px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1px;
+        border-top: 1px solid var(--line);
+        background: var(--line);
+      }
+
+      .metric {
+        min-width: 0;
+        padding: 10px 8px;
+        background: rgba(18, 18, 18, 0.9);
+      }
+
+      .metric span {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--faint);
+        font-size: 10px;
+        font-weight: 760;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .metric strong {
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .score {
+        color: var(--good);
+      }
+
+      .composer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 10px;
+        padding: 14px;
+        border-top: 1px solid var(--line);
+        background: rgba(21, 21, 21, 0.94);
+      }
+
+      .composer input {
+        height: 42px;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--text);
+        padding: 0 13px;
+        outline: none;
+      }
+
+      .ghost {
+        height: 38px;
+        padding: 0 13px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 680;
+      }
+
+      .send {
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #1c1508;
+        font-size: 12.5px;
+        font-weight: 780;
+      }
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          display: none;
+        }
+
+        .content {
+          grid-column: 1;
+        }
+
+        .endpoint {
+          display: none;
+        }
+
+        .compare-head {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <strong>OpenFusion</strong>
+        </div>
+        <nav class="tabs" aria-label="Workspace">
+          <button class="tab">Canvas</button>
+          <button class="tab active">Compare</button>
+          <button class="tab">Runs</button>
+        </nav>
+        <div class="endpoint">
+          <span class="led"></span>
+          localhost:3000/v1
+        </div>
+      </header>
+
+      <aside class="sidebar">
+        <div class="side-head">
+          <p class="side-title">Compare</p>
+          <button class="primary">Run arena</button>
+          <input class="search" placeholder="Search councils..." />
+        </div>
+
+        <section class="side-section">
+          <div class="side-label">Saved councils</div>
+          <div class="council-list">
+            <div class="council-item active">
+              <strong>Research Council</strong>
+              <span>3 panels · judge · high synth</span>
+            </div>
+            <div class="council-item">
+              <strong>Cheap Council</strong>
+              <span>2 fast panels · low cost</span>
+            </div>
+            <div class="council-item">
+              <strong>Coding Review</strong>
+              <span>tool-heavy · strict output</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="side-section">
+          <div class="side-label">Presets</div>
+          <div class="council-list">
+            <div class="council-item">
+              <strong>Strong Teacher</strong>
+              <span>reference quality run</span>
+            </div>
+            <div class="council-item">
+              <strong>Fast Answer</strong>
+              <span>latency optimized</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="content">
+        <div class="compare-head">
+          <div class="task">
+            <label for="task">Task</label>
+            <textarea id="task">Review this API migration plan and identify the highest-risk failure modes.</textarea>
+          </div>
+          <div class="target">
+            <span class="target-label">Optimize for</span>
+            <div class="segments">
+              <button class="segment">Quality</button>
+              <button class="segment active">Value</button>
+              <button class="segment">Speed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="arena">
+          <article class="run">
+            <header class="run-head">
+              <div class="run-name">
+                <span class="source-dot">T</span>
+                <strong>Strong Teacher</strong>
+              </div>
+              <span class="pill">Reference</span>
+            </header>
+            <div class="answer">
+              <div class="bubble">
+                The migration risk is concentrated around contract drift, partial rollout state,
+                and hidden client assumptions. I would first protect the boundary with compatibility
+                tests, explicit response-shape snapshots, and a replay suite from recent traffic.
+              </div>
+              <div class="trace">
+                <div class="trace-title">Run trace</div>
+                <div class="step"><span class="check">✓</span><strong>Panel 1</strong><span>gpt-5.5 high</span></div>
+                <div class="step"><span class="check">✓</span><strong>Judge</strong><span>claude-opus</span></div>
+                <div class="step"><span class="check">✓</span><strong>Synthesis</strong><span>gpt-5.5 high</span></div>
+                <div class="step"><span class="tool">2</span><strong>Tools</strong><span>web_fetch, local_read</span></div>
+              </div>
+            </div>
+            <footer class="metrics">
+              <div class="metric"><span>Latency</span><strong>28.4s</strong></div>
+              <div class="metric"><span>Cost</span><strong>$0.082</strong></div>
+              <div class="metric"><span>LLM</span><strong class="score">94</strong></div>
+              <div class="metric"><span>Human</span><strong>5</strong></div>
+              <div class="metric"><span>Tokens</span><strong>18.2k</strong></div>
+            </footer>
+          </article>
+
+          <article class="run recommended">
+            <header class="run-head">
+              <div class="run-name">
+                <span class="source-dot">R</span>
+                <strong>Research Council</strong>
+              </div>
+              <span class="pill good">Recommended</span>
+            </header>
+            <div class="answer">
+              <div class="bubble">
+                The riskiest parts are schema compatibility, streaming behavior changes, and
+                missing observability during phased rollout. Use golden transcripts, shadow traffic,
+                and per-route kill switches before moving editor clients over.
+              </div>
+              <div class="trace">
+                <div class="trace-title">Run trace</div>
+                <div class="step"><span class="check">✓</span><strong>Panel 1</strong><span>gemini-pro</span></div>
+                <div class="step"><span class="check">✓</span><strong>Panel 2</strong><span>qwen-max</span></div>
+                <div class="step"><span class="check">✓</span><strong>Judge</strong><span>gpt-5.5 mini</span></div>
+                <div class="step"><span class="tool">4</span><strong>Tools</strong><span>search, fetch</span></div>
+              </div>
+            </div>
+            <footer class="metrics">
+              <div class="metric"><span>Latency</span><strong>11.8s</strong></div>
+              <div class="metric"><span>Cost</span><strong>$0.014</strong></div>
+              <div class="metric"><span>LLM</span><strong class="score">89</strong></div>
+              <div class="metric"><span>Human</span><strong>4</strong></div>
+              <div class="metric"><span>Tokens</span><strong>9.7k</strong></div>
+            </footer>
+          </article>
+
+          <article class="run">
+            <header class="run-head">
+              <div class="run-name">
+                <span class="source-dot">F</span>
+                <strong>Fast Answer</strong>
+              </div>
+              <span class="pill">Fast</span>
+            </header>
+            <div class="answer">
+              <div class="bubble">
+                Main risks: breaking API contracts, weak rollback, incomplete logging, and clients
+                depending on undocumented behavior. Add contract tests, rollout flags, and run-level
+                tracing before switching traffic.
+              </div>
+              <div class="trace">
+                <div class="trace-title">Run trace</div>
+                <div class="step"><span class="check">✓</span><strong>Solo</strong><span>gemini-flash</span></div>
+                <div class="step"><span class="check">✓</span><strong>Synthesis</strong><span>same model</span></div>
+                <div class="step"><span class="tool">0</span><strong>Tools</strong><span>none</span></div>
+              </div>
+            </div>
+            <footer class="metrics">
+              <div class="metric"><span>Latency</span><strong>3.9s</strong></div>
+              <div class="metric"><span>Cost</span><strong>$0.003</strong></div>
+              <div class="metric"><span>LLM</span><strong class="score">78</strong></div>
+              <div class="metric"><span>Human</span><strong>-</strong></div>
+              <div class="metric"><span>Tokens</span><strong>2.1k</strong></div>
+            </footer>
+          </article>
+        </div>
+
+        <form class="composer">
+          <input value="Ask follow-up across these council outputs..." aria-label="Follow-up prompt" />
+          <button class="ghost" type="button">Score responses</button>
+          <button class="send" type="button">Compare</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
