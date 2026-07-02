@@ -184,6 +184,19 @@
         cursor: pointer;
       }
 
+      .secondary {
+        width: 100%;
+        height: 34px;
+        margin-top: 8px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 680;
+        cursor: pointer;
+      }
+
       .search {
         width: 100%;
         margin-top: 10px;
@@ -229,6 +242,13 @@
         cursor: pointer;
       }
 
+      .council-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
       .council-item.active {
         border-color: rgba(242, 208, 122, 0.44);
         background: rgba(242, 208, 122, 0.08);
@@ -241,6 +261,15 @@
       .council-item span {
         color: var(--muted);
         font-size: 11.5px;
+      }
+
+      .role-tag {
+        flex: none;
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 760;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
       }
 
       .content {
@@ -318,13 +347,20 @@
         background: var(--surface-2);
       }
 
+      .target-note {
+        color: var(--faint);
+        font-size: 11px;
+        line-height: 1.35;
+        max-width: 250px;
+      }
+
       .arena {
         min-height: 0;
         display: grid;
-        grid-template-columns: repeat(3, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
         gap: 12px;
         padding: 14px;
-        overflow-x: auto;
+        overflow: auto;
       }
 
       .run {
@@ -387,6 +423,14 @@
         color: var(--muted);
         font-size: 10.5px;
         font-weight: 720;
+      }
+
+      .run-badges {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
       }
 
       .pill.good {
@@ -496,7 +540,7 @@
         color: var(--good);
       }
 
-      .composer {
+      .actions {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto auto;
         align-items: center;
@@ -506,14 +550,22 @@
         background: rgba(21, 21, 21, 0.94);
       }
 
-      .composer input {
-        height: 42px;
-        border: 1px solid var(--line-strong);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.045);
-        color: var(--text);
-        padding: 0 13px;
-        outline: none;
+      .recommendation {
+        min-width: 0;
+        display: grid;
+        gap: 3px;
+      }
+
+      .recommendation strong {
+        font-size: 13px;
+      }
+
+      .recommendation span {
+        color: var(--muted);
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .ghost {
@@ -582,6 +634,7 @@
         <div class="side-head">
           <p class="side-title">Compare</p>
           <button class="primary">Run arena</button>
+          <button class="secondary">Select teacher council</button>
           <input class="search" placeholder="Search councils..." />
         </div>
 
@@ -589,15 +642,24 @@
           <div class="side-label">Saved councils</div>
           <div class="council-list">
             <div class="council-item active">
-              <strong>Research Council</strong>
+              <div class="council-row">
+                <strong>Research Council</strong>
+                <span class="role-tag">Teacher</span>
+              </div>
               <span>3 panels · judge · high synth</span>
             </div>
             <div class="council-item">
-              <strong>Cheap Council</strong>
+              <div class="council-row">
+                <strong>API Migration Council</strong>
+                <span class="role-tag">Candidate</span>
+              </div>
               <span>2 fast panels · low cost</span>
             </div>
             <div class="council-item">
-              <strong>Coding Review</strong>
+              <div class="council-row">
+                <strong>Coding Review</strong>
+                <span class="role-tag">Candidate</span>
+              </div>
               <span>tool-heavy · strict output</span>
             </div>
           </div>
@@ -607,12 +669,16 @@
           <div class="side-label">Presets</div>
           <div class="council-list">
             <div class="council-item">
-              <strong>Strong Teacher</strong>
-              <span>reference quality run</span>
+              <strong>Fast Answer</strong>
+              <span>1 fast panel · no judge</span>
             </div>
             <div class="council-item">
-              <strong>Fast Answer</strong>
-              <span>latency optimized</span>
+              <strong>Budget Council</strong>
+              <span>3 cheap panels · mini judge</span>
+            </div>
+            <div class="council-item">
+              <strong>Coding Review</strong>
+              <span>Claude Code + Codex panels</span>
             </div>
           </div>
         </section>
@@ -631,6 +697,7 @@
               <button class="segment active">Value</button>
               <button class="segment">Speed</button>
             </div>
+            <div class="target-note">Recommended is ranked by score per dollar for this comparison.</div>
           </div>
         </div>
 
@@ -638,10 +705,12 @@
           <article class="run">
             <header class="run-head">
               <div class="run-name">
-                <span class="source-dot">T</span>
-                <strong>Strong Teacher</strong>
+                <span class="source-dot">R</span>
+                <strong>Research Council</strong>
               </div>
-              <span class="pill">Reference</span>
+              <div class="run-badges">
+                <span class="pill">Teacher</span>
+              </div>
             </header>
             <div class="answer">
               <div class="bubble">
@@ -659,9 +728,9 @@
             </div>
             <footer class="metrics">
               <div class="metric"><span>Latency</span><strong>28.4s</strong></div>
-              <div class="metric"><span>Cost</span><strong>$0.082</strong></div>
+              <div class="metric"><span>Cost</span><strong>-</strong></div>
               <div class="metric"><span>LLM</span><strong class="score">94</strong></div>
-              <div class="metric"><span>Human</span><strong>5</strong></div>
+              <div class="metric"><span>Human</span><strong>Best</strong></div>
               <div class="metric"><span>Tokens</span><strong>18.2k</strong></div>
             </footer>
           </article>
@@ -669,16 +738,23 @@
           <article class="run recommended">
             <header class="run-head">
               <div class="run-name">
-                <span class="source-dot">R</span>
-                <strong>Research Council</strong>
+                <span class="source-dot">B</span>
+                <strong>Budget Council</strong>
               </div>
-              <span class="pill good">Recommended</span>
+              <div class="run-badges">
+                <span class="pill">Candidate</span>
+                <span class="pill good">Recommended</span>
+              </div>
             </header>
             <div class="answer">
               <div class="bubble">
                 The riskiest parts are schema compatibility, streaming behavior changes, and
                 missing observability during phased rollout. Use golden transcripts, shadow traffic,
                 and per-route kill switches before moving editor clients over.
+              </div>
+              <div class="bubble">
+                Missed vs teacher: did not mention response-shape snapshots, but covered rollback
+                and rollout controls more directly.
               </div>
               <div class="trace">
                 <div class="trace-title">Run trace</div>
@@ -692,7 +768,7 @@
               <div class="metric"><span>Latency</span><strong>11.8s</strong></div>
               <div class="metric"><span>Cost</span><strong>$0.014</strong></div>
               <div class="metric"><span>LLM</span><strong class="score">89</strong></div>
-              <div class="metric"><span>Human</span><strong>4</strong></div>
+              <div class="metric"><span>Human</span><strong>Up</strong></div>
               <div class="metric"><span>Tokens</span><strong>9.7k</strong></div>
             </footer>
           </article>
@@ -703,7 +779,9 @@
                 <span class="source-dot">F</span>
                 <strong>Fast Answer</strong>
               </div>
-              <span class="pill">Fast</span>
+              <div class="run-badges">
+                <span class="pill">Candidate</span>
+              </div>
             </header>
             <div class="answer">
               <div class="bubble">
@@ -728,11 +806,14 @@
           </article>
         </div>
 
-        <form class="composer">
-          <input value="Ask follow-up across these council outputs..." aria-label="Follow-up prompt" />
+        <div class="actions">
+          <div class="recommendation">
+            <strong>Recommended: Budget Council</strong>
+            <span>89 LLM score at $0.014. Best value under the active ranking.</span>
+          </div>
           <button class="ghost" type="button">Score responses</button>
-          <button class="send" type="button">Compare</button>
-        </form>
+          <button class="send" type="button">Save winner as my council</button>
+        </div>
       </section>
     </main>
   </body>

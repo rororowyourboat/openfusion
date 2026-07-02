@@ -12,6 +12,14 @@ The goal is not to expose an eval platform first. The user-facing loop should st
 Build councils -> compare responses -> score quality/cost/latency -> save the winner
 ```
 
+The most important payoff is one click:
+
+```text
+Save winner as my council
+```
+
+That action promotes the winning council to the graph served by the local OpenAI-compatible endpoint.
+
 ## Control Model
 
 A single OpenFusion run can be treated as one trajectory through a parameter space.
@@ -44,7 +52,7 @@ In control-system terms:
 
 ## Teacher and Candidate Runs
 
-For a task, one council can be marked as a high-quality reference:
+For a task, any saved council can be marked as the quality reference:
 
 ```text
 teacher council -> teacher answer
@@ -52,21 +60,25 @@ candidate councils -> candidate answers
 evaluator -> scores and rationale
 ```
 
-The teacher is not the product surface. It is just another candidate with a role:
-
-```text
-Strong Teacher
-Reference quality run
-```
+The teacher is a role inside a comparison, not a hardcoded preset. A user should choose a saved council as the teacher, or run without one. Do not ship a fake "Strong Teacher" preset that has not been configured by the user.
 
 Candidate councils may be saved councils from the canvas or built-in presets:
 
 - Current default
-- Strong Teacher
 - Research Council
-- Cheap Council
 - Fast Answer
+- Budget Council
 - Coding Review
+
+## Presets
+
+Ship three concrete presets as real `FusionGraph` snapshots. Each must be openable on the Canvas so users can inspect and edit the nodes.
+
+- **Fast Answer**: one fast panel, no judge, synthesizer is the same fast model. Use when latency matters or to prove a council is worth the overhead.
+- **Budget Council**: three cheap panels, one mini judge, one cheap synthesizer. Use for quality-per-dollar comparisons.
+- **Coding Review**: two tool-capable panels, judge enabled, synthesizer tools off, strict output. Use for the developer workflow this app is built around.
+
+Three presets are enough for v1. More categories make the Compare page feel like a model marketplace instead of an arena.
 
 ## Compare Page
 
@@ -97,23 +109,29 @@ Primary actions:
 
 - Run arena
 - Score responses
-- Save winner
-- Use as default
+- Save winner as my council
+- Save as new council
 - View run trace
+
+The recommended winner should be computed from the selected target, not hardcoded:
+
+```text
+Quality = highest LLM score
+Value   = highest LLM score / cost
+Speed   = highest LLM score / latency
+```
+
+If cost or latency is unknown, show `-` and exclude that metric from value/speed ranking rather than treating unknown as zero.
 
 ## Scoring
 
-The first scoring model should be deliberately small and legible.
+The first scoring model should be deliberately small and legible. Keep the v1 judge output to a score, one-sentence rationale, and optional teacher delta.
 
 ```ts
 type EvalScore = {
-  correctness: number;
-  completeness: number;
-  instruction_following: number;
-  clarity: number;
-  teacher_alignment: number;
   overall: number;
   rationale: string;
+  missed_vs_teacher?: string;
 };
 ```
 
@@ -128,8 +146,8 @@ Human scoring should be lightweight:
 
 - mark best answer
 - thumbs up/down
-- optional 1-5 rating
-- optional note
+
+Do not ship 1-5 ratings or notes in v1. They add UI and storage surface without proving the core loop.
 
 ## Data Model
 
@@ -181,10 +199,14 @@ type RunScore = {
 Do first:
 
 - saved councils
-- compare page with side-by-side runs
+- three concrete presets: Fast Answer, Budget Council, Coding Review
+- compare page with side-by-side saved-council runs
 - reused run activity trace
-- score and metric strip
-- save winner as default council
+- overall score and metric strip
+- computed recommendation from Quality, Value, or Speed
+- thumbs up/down and Mark best
+- save winner as my council
+- persist each comparison and its runs
 
 Do later:
 
