@@ -29,6 +29,7 @@ import {
   type GraphSource
 } from "@/lib/fusion/graph";
 import type { FusionRunEvent } from "@/lib/fusion/types";
+import { rankRuns, type CompareTarget, type CouncilRun } from "@/lib/fusion/compare";
 import {
   reduceActivity,
   type ActivityNode,
@@ -137,6 +138,28 @@ type ChatTurn = {
   error?: boolean;
   cost?: number;
   latency?: number;
+};
+
+type WorkspaceMode = "canvas" | "compare" | "runs";
+
+type CouncilSummary = {
+  id: string;
+  name: string;
+  description?: string;
+  source: "active" | "saved" | "preset";
+};
+
+type ComparisonRecord = {
+  id: string;
+  object: "fusion.comparison";
+  task: string;
+  target: CompareTarget;
+  teacher_council_id?: string;
+  candidate_council_ids: string[];
+  runs: CouncilRun[];
+  created_at: string;
+  updated_at: string;
+  recommended_council_id?: string;
 };
 
 type StudioNodeData = {
@@ -1232,8 +1255,261 @@ function EndpointPanel({
   );
 }
 
+function metricLabel(value: number | undefined, kind: "latency" | "cost" | "tokens") {
+  if (value == null) return "-";
+  if (kind === "latency") return `${(value / 1000).toFixed(1)}s`;
+  if (kind === "cost") return `$${value.toFixed(4)}`;
+  return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value.toLocaleString();
+}
+
+function sourceLabel(source: CouncilSummary["source"]) {
+  if (source === "active") return "Current";
+  if (source === "preset") return "Preset";
+  return "Saved";
+}
+
+function CompareWorkspace({
+  onActivate
+}: {
+  onActivate: () => void;
+}) {
+  const [councils, setCouncils] = useState<CouncilSummary[]>([]);
+  const [selected, setSelected] = useState<string[]>(["active", "budget-council", "fast-answer"]);
+  const [teacherId, setTeacherId] = useState("active");
+  const [target, setTarget] = useState<CompareTarget>("value");
+  const [task, setTask] = useState("Review this API migration plan and identify the highest-risk failure modes.");
+  const [comparison, setComparison] = useState<ComparisonRecord | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadCouncils = useCallback(async () => {
+    const data = await fetch("/api/councils").then((response) => response.json());
+    setCouncils(data.data ?? []);
+  }, []);
+
+  useEffect(() => {
+    void loadCouncils().catch(() => setError("Could not load councils."));
+  }, [loadCouncils]);
+
+  const toggleCouncil = (id: string) => {
+    setSelected((current) =>
+      current.includes(id)
+        ? current.filter((entry) => entry !== id)
+        : [...current, id]
+    );
+  };
+
+  const runArena = async () => {
+    if (!task.trim() || selected.length === 0 || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/comparisons", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          task,
+          target,
+          council_ids: selected,
+          teacher_council_id: teacherId || undefined
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message ?? "Comparison failed.");
+      setComparison(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const ranked = comparison ? rankRuns(comparison.runs, target) : [];
+  const recommended = ranked[0];
+
+  const activateWinner = async () => {
+    if (!recommended || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/councils/${encodeURIComponent(recommended.councilId)}/activate`, {
+        method: "POST"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message ?? "Could not activate council.");
+      onActivate();
+      await loadCouncils();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="compare-page">
+      <aside className="compare-sidebar">
+        <div className="compare-side-head">
+          <span className="side-title">Compare</span>
+          <button className="run-go compare-run" disabled={loading || !task.trim() || selected.length === 0} onClick={() => void runArena()}>
+            {loading ? "Running" : "Run arena"}
+          </button>
+        </div>
+        <div className="compare-list">
+          {councils.map((council) => {
+            const checked = selected.includes(council.id);
+            const isTeacher = teacherId === council.id;
+            return (
+              <div key={council.id} className={`compare-council ${checked ? "selected" : ""}`}>
+                <button className="compare-council-main" onClick={() => toggleCouncil(council.id)}>
+                  <span>
+                    <strong>{council.name}</strong>
+                    <em>{council.description ?? sourceLabel(council.source)}</em>
+                  </span>
+                  <b>{checked ? "On" : "Add"}</b>
+                </button>
+                <button
+                  className={`compare-teacher ${isTeacher ? "on" : ""}`}
+                  onClick={() => setTeacherId(isTeacher ? "" : council.id)}
+                >
+                  {isTeacher ? "Teacher" : "Set teacher"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+
+      <div className="compare-main">
+        <header className="compare-top">
+          <label className="compare-task">
+            <span>Task</span>
+            <textarea value={task} onChange={(event) => setTask(event.target.value)} />
+          </label>
+          <div className="compare-target">
+            <span>Optimize for</span>
+            <div className="compare-segments">
+              {(["quality", "value", "speed"] as CompareTarget[]).map((entry) => (
+                <button
+                  key={entry}
+                  className={target === entry ? "active" : ""}
+                  onClick={() => setTarget(entry)}
+                >
+                  {entry}
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {error ? <div className="compare-error">{error}</div> : null}
+
+        <div className="compare-arena">
+          {!comparison ? (
+            <div className="compare-empty">
+              <p>Select councils and run arena</p>
+              <span>Saved councils and presets will appear side by side with outputs, metrics, and run ids.</span>
+            </div>
+          ) : (
+            comparison.runs.map((run) => {
+              const isRecommended = recommended?.councilId === run.councilId;
+              return (
+                <article key={run.councilId} className={`compare-run-card ${isRecommended ? "recommended" : ""}`}>
+                  <header className="compare-run-head">
+                    <div>
+                      <strong>{run.councilName}</strong>
+                      <span>{run.isTeacher ? "Teacher" : "Candidate"}</span>
+                    </div>
+                    {isRecommended ? <b>Recommended</b> : null}
+                  </header>
+                  <div className="compare-answer">
+                    {run.answer ? <MarkdownMessage content={run.answer} /> : <p>No response captured.</p>}
+                    {run.score?.rationale ? <p className="compare-rationale">{run.score.rationale}</p> : null}
+                    {run.score?.missed_vs_teacher ? <p className="compare-rationale">Missed vs teacher: {run.score.missed_vs_teacher}</p> : null}
+                    {run.runId ? (
+                      <a className="compare-run-link" href={`/api/runs/${run.runId}`} target="_blank" rel="noreferrer">
+                        View run JSON
+                      </a>
+                    ) : null}
+                  </div>
+                  <footer className="compare-metrics">
+                    <div><span>Latency</span><strong>{metricLabel(run.metrics?.latencyMs, "latency")}</strong></div>
+                    <div><span>Cost</span><strong>{metricLabel(run.metrics?.cost, "cost")}</strong></div>
+                    <div><span>LLM</span><strong>{run.score?.overall ?? "-"}</strong></div>
+                    <div><span>Human</span><strong>{run.isTeacher ? "Ref" : "-"}</strong></div>
+                    <div><span>Tokens</span><strong>{metricLabel(run.metrics?.tokens, "tokens")}</strong></div>
+                  </footer>
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        <div className="compare-actions">
+          <div>
+            <strong>{recommended ? `Recommended: ${recommended.councilName}` : "No recommendation yet"}</strong>
+            <span>
+              {recommended
+                ? `Ranked by ${target}. Add scores to make this recommendation quality-aware.`
+                : "Run the arena, then score responses to rank by quality, value, or speed."}
+            </span>
+          </div>
+          <button className="run-go" disabled={!recommended || saving} onClick={() => void activateWinner()}>
+            {saving ? "Saving" : "Save winner as my council"}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function RunsWorkspace() {
+  const [comparisons, setComparisons] = useState<ComparisonRecord[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/comparisons")
+      .then((response) => response.json())
+      .then((data) => setComparisons(data.data ?? []))
+      .catch(() => setError("Could not load comparisons."));
+  }, []);
+
+  return (
+    <section className="runs-page">
+      <header className="runs-head">
+        <span className="side-title">Runs</span>
+        <strong>Comparisons</strong>
+      </header>
+      {error ? <div className="compare-error">{error}</div> : null}
+      <div className="runs-list">
+        {comparisons.length === 0 ? (
+          <div className="compare-empty">
+            <p>No comparisons yet</p>
+            <span>Run an arena from Compare and it will be saved here.</span>
+          </div>
+        ) : (
+          comparisons.map((comparison) => {
+            const winner = rankRuns(comparison.runs, comparison.target)[0];
+            return (
+              <article key={comparison.id} className="run-history">
+                <div>
+                  <strong>{comparison.task}</strong>
+                  <span>{new Date(comparison.created_at).toLocaleString()} · {comparison.target}</span>
+                </div>
+                <b>{winner ? `Winner: ${winner.councilName}` : "No winner"}</b>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Studio() {
   const [graph, setGraph] = useState<FusionGraph | null>(null);
+  const [workspace, setWorkspace] = useState<WorkspaceMode>("canvas");
   const [loadError, setLoadError] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, NodeStatus>>({});
   const [health, setHealth] = useState<Health | null>(null);
@@ -1779,6 +2055,17 @@ function Studio() {
             OpenFusion
           </strong>
         </div>
+        <nav className="workspace-tabs" aria-label="Workspace">
+          {(["canvas", "compare", "runs"] as WorkspaceMode[]).map((mode) => (
+            <button
+              key={mode}
+              className={workspace === mode ? "active" : ""}
+              onClick={() => setWorkspace(mode)}
+            >
+              {mode === "canvas" ? "Canvas" : mode === "compare" ? "Compare" : "Runs"}
+            </button>
+          ))}
+        </nav>
         <div className="studio-sources">
           {sources.map((s) => (
             <button
@@ -1924,6 +2211,8 @@ function Studio() {
         />
       ) : null}
 
+      {workspace === "canvas" ? (
+        <>
       <div className="studio-canvas">
         <ReactFlow
           nodes={rfNodes}
@@ -2059,6 +2348,12 @@ function Studio() {
           </div>
         </div>
       </aside>
+        </>
+      ) : workspace === "compare" ? (
+        <CompareWorkspace onActivate={() => void loadGraph()} />
+      ) : (
+        <RunsWorkspace />
+      )}
     </div>
   );
 }

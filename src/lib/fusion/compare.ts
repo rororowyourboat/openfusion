@@ -1,9 +1,38 @@
+import { z } from "zod";
+
+export const CompareTargetSchema = z.enum(["quality", "value", "speed"]);
 export type CompareTarget = "quality" | "value" | "speed";
+
+export const CouncilRunRecordSchema = z.object({
+  councilId: z.string().min(1),
+  councilName: z.string().min(1),
+  isTeacher: z.boolean().optional(),
+  runId: z.string().min(1).optional(),
+  answer: z.string().optional(),
+  status: z.enum(["ok", "error"]).optional(),
+  score: z
+    .object({
+      overall: z.number().min(0).max(100).optional(),
+      rationale: z.string().optional(),
+      missed_vs_teacher: z.string().optional()
+    })
+    .optional(),
+  metrics: z
+    .object({
+      latencyMs: z.number().nonnegative().optional(),
+      cost: z.number().nonnegative().optional(),
+      tokens: z.number().int().nonnegative().optional()
+    })
+    .optional()
+});
 
 export type CouncilRun = {
   councilId: string;
   councilName: string;
   isTeacher?: boolean;
+  runId?: string;
+  answer?: string;
+  status?: "ok" | "error";
   score?: {
     overall?: number;
     rationale?: string;
